@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - Student Management System</title>
+    <link href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* Hide the toggle button on desktop */
+        .toggle-sidebar {
+            display: none;
+        }
+        
+        /* Show it only on mobile */
+        @media (max-width: 992px) {
+            .toggle-sidebar {
+                display: block;
+            }
+            .sidebar {
+                transform: translateX(-100%);
+                position: fixed;
+                z-index: 1000;
+                transition: transform 0.3s ease;
+                height: 100vh;
+                width: 280px;
+            }
+            .sidebar.active {
+                transform: translateX(0);
+                box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            }
+            .main-content {
+                margin-left: 0;
+                position: relative;
+            }
+            .overlay {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0,0,0,0.5);
+                z-index: 999;
+            }
+            .sidebar.active ~ .overlay {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-graduation-cap"></i> SMS</h3>
+                <p>Student Dashboard</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li class="active"><a href="{{ url_for('student_dashboard') }}"><i class="fas fa-home"></i> Dashboard</a></li>
+                <li><a href="{{ url_for('student_info') }}"><i class="fas fa-user"></i> My Profile</a></li>
+                <li><a href="{{ url_for('student_subjects') }}"><i class="fas fa-book"></i> My Subjects</a></li>
+                <li><a href="{{ url_for('student_enroll') }}"><i class="fas fa-plus-circle"></i> Enroll in Subjects</a></li>
+            </ul>
+        </div>
+
+        <!-- Overlay for closing sidebar when clicking outside -->
+        <div class="overlay"></div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <nav class="navbar navbar-expand-lg">
+                <div class="container-fluid">
+                    <button class="btn btn-outline-primary toggle-sidebar d-lg-none">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="d-flex align-items-center">
+                        <h4 class="mb-0">Welcome, {{ student.name }}</h4>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div class="dropdown">
+                            <button class="btn btn-link dropdown-toggle text-dark" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle fa-lg"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuButton">
+                                <li><a class="dropdown-item" href="{{ url_for('student_info') }}"><i class="fas fa-user me-2"></i> My Profile</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt me-2"></i> Logout</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+                {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="dashboard-card animate-on-scroll">
+                        <h4><i class="fas fa-tachometer-alt"></i> Dashboard Overview</h4>
+                        <p>Welcome to your student dashboard. Here you can view your enrolled subjects, check your profile, and manage your academic information.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="stat-card animate-on-scroll">
+                        <div>
+                            <div class="stat-value">{{ subjects|length }}</div>
+                            <div class="stat-label">Enrolled Subjects</div>
+                        </div>
+                        <i class="fas fa-book"></i>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card animate-on-scroll" style="background: linear-gradient(135deg, #4cc9f0, #4895ef);">
+                        <div>
+                            <div class="stat-value">{{ subjects|selectattr('credits')|sum('credits') }}</div>
+                            <div class="stat-label">Total Credits</div>
+                        </div>
+                        <i class="fas fa-graduation-cap"></i>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card animate-on-scroll" style="background: linear-gradient(135deg, #3f37c9, #4361ee);">
+                        <div>
+                            <div class="stat-value">{{ student.enrollment_date or 'N/A' }}</div>
+                            <div class="stat-label">Enrollment Date</div>
+                        </div>
+                        <i class="fas fa-calendar-alt"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="table-container animate-on-scroll">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4><i class="fas fa-book"></i> My Enrolled Subjects</h4>
+                            <a href="{{ url_for('student_enroll') }}" class="btn btn-primary">
+                                <i class="fas fa-plus-circle"></i> Enroll in New Subjects
+                            </a>
+                        </div>
+                        {% if subjects %}
+                        <div class="table-responsive">
+                            <table class="custom-table">
+                                <thead>
+                                    <tr>
+                                        <th>Subject Code</th>
+                                        <th>Subject Name</th>
+                                        <th>Credits</th>
+                                        <th>Professor</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for subject in subjects %}
+                                    <tr>
+                                        <td>{{ subject.code }}</td>
+                                        <td>{{ subject.name }}</td>
+                                        <td>{{ subject.credits }}</td>
+                                        <td>{{ subject.professor_name }}</td>
+                                        <td>
+                                            <a href="{{ url_for('student_subjects') }}" class="btn btn-sm btn-outline-primary">
+                                                <i class="fas fa-info-circle"></i> Details
+                                            </a>
+                                            <form action="{{ url_for('drop_subject') }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to drop this subject?');">
+                                                <input type="hidden" name="subject_id" value="{{ subject.id }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="fas fa-times-circle"></i> Drop
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% else %}
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> You are not enrolled in any subjects yet. 
+                            <a href="{{ url_for('student_enroll') }}" class="alert-link">Click here to enroll in subjects</a>.
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        // Toggle sidebar on mobile
+        document.querySelector('.toggle-sidebar').addEventListener('click', function(e) {
+            e.stopPropagation();
+            document.querySelector('.sidebar').classList.toggle('active');
+        });
+
+        // Close sidebar when clicking outside
+        document.addEventListener('click', function(e) {
+            const sidebar = document.querySelector('.sidebar');
+            const toggleBtn = document.querySelector('.toggle-sidebar');
+            
+            if (sidebar.classList.contains('active') && 
+                !sidebar.contains(e.target) && 
+                e.target !== toggleBtn) {
+                sidebar.classList.remove('active');
+            }
+        });
+
+        // Close sidebar when clicking overlay
+        document.querySelector('.overlay').addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.remove('active');
+        });
+    </script>
+</body>
+</html>

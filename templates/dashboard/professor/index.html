@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professor Dashboard - Student Management System</title>
+    <link href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* Hide the toggle button on desktop */
+        .toggle-sidebar {
+            display: none;
+        }
+        
+        /* Show it only on mobile */
+        @media (max-width: 992px) {
+            .toggle-sidebar {
+                display: block;
+            }
+            .sidebar {
+                transform: translateX(-100%);
+                position: fixed;
+                z-index: 1000;
+                transition: transform 0.3s ease;
+                height: 100vh;
+                width: 280px;
+            }
+            .sidebar.active {
+                transform: translateX(0);
+                box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            }
+            .main-content {
+                margin-left: 0;
+                position: relative;
+            }
+            .overlay {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0,0,0,0.5);
+                z-index: 999;
+            }
+            .sidebar.active ~ .overlay {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-graduation-cap"></i> SMS</h3>
+                <p>Professor Dashboard</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li class="active"><a href="{{ url_for('professor_dashboard') }}"><i class="fas fa-home"></i> Dashboard</a></li>
+                <li><a href="{{ url_for('professor_info') }}"><i class="fas fa-user"></i> My Profile</a></li>
+                <li><a href="{{ url_for('professor_subjects') }}"><i class="fas fa-book"></i> My Subjects</a></li>
+            </ul>
+        </div>
+
+        <!-- Overlay for closing sidebar when clicking outside -->
+        <div class="overlay"></div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Update the navbar to show the toggle button only on mobile -->
+            <nav class="navbar navbar-expand-lg">
+                <div class="container-fluid">
+                    <button class="btn btn-outline-primary toggle-sidebar d-lg-none">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="d-flex align-items-center">
+                        <h4 class="mb-0">Welcome, Professor {{ professor.name }}</h4>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div class="dropdown">
+                            <button class="btn btn-link dropdown-toggle text-dark" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle fa-lg"></i>
+                            </button> 
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuButton">
+                                <li><a class="dropdown-item" href="{{ url_for('professor_info') }}"><i class="fas fa-user me-2"></i> My Profile</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt me-2"></i> Logout</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="dashboard-card animate-on-scroll">
+                        <h4><i class="fas fa-tachometer-alt"></i> Dashboard Overview</h4>
+                        <p>Welcome to your professor dashboard. Here you can manage your subjects, view student enrollments, and update your profile information.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="stat-card animate-on-scroll">
+                        <div>
+                            <div class="stat-value">{{ subjects|length }}</div>
+                            <div class="stat-label">Subjects</div>
+                        </div>
+                        <i class="fas fa-book"></i>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card animate-on-scroll" style="background: linear-gradient(135deg, #4cc9f0, #4895ef);">
+                        <div>
+                            <div class="stat-value">{{ total_students }}</div>
+                            <div class="stat-label">Students</div>
+                        </div>
+                        <i class="fas fa-users"></i>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card animate-on-scroll" style="background: linear-gradient(135deg, #3f37c9, #4361ee);">
+                        <div>
+                            <div class="stat-value">{{ professor.department or 'N/A' }}</div>
+                            <div class="stat-label">Department</div>
+                        </div>
+                        <i class="fas fa-university"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Students Modal -->
+    {% for subject in subjects %}
+    <div class="modal fade" id="viewStudentsModal{{ subject.id }}" tabindex="-1" aria-labelledby="viewStudentsModalLabel{{ subject.id }}" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header" style="background: var(--gradient); color: white;">
+                    <h5 class="modal-title" id="viewStudentsModalLabel{{ subject.id }}">Students Enrolled in {{ subject.name }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="table-responsive">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- This would be populated with actual student data in a real implementation -->
+                                <tr>
+                                    <td colspan="4" class="text-center">No students enrolled yet.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    <script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        // Toggle sidebar on mobile
+        document.querySelector('.toggle-sidebar').addEventListener('click', function(e) {
+            e.stopPropagation();
+            document.querySelector('.sidebar').classList.toggle('active');
+        });
+
+        // Close sidebar when clicking outside
+        document.addEventListener('click', function(e) {
+            const sidebar = document.querySelector('.sidebar');
+            const toggleBtn = document.querySelector('.toggle-sidebar');
+            
+            if (sidebar.classList.contains('active') && 
+                !sidebar.contains(e.target) && 
+                e.target !== toggleBtn) {
+                sidebar.classList.remove('active');
+            }
+        });
+
+        // Close sidebar when clicking overlay
+        document.querySelector('.overlay').addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.remove('active');
+        });
+    </script>
+</body>
+</html>

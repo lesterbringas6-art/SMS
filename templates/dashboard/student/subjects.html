@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Subjects - Student Management System</title>
+    <link href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* Sidebar & Mobile Styles */
+        .toggle-sidebar {
+            display: none;
+        }
+
+        @media (max-width: 992px) {
+            .toggle-sidebar {
+                display: block;
+            }
+
+            .sidebar {
+                transform: translateX(-100%);
+                position: fixed;
+                z-index: 1000;
+                transition: transform 0.3s ease;
+                height: 100vh;
+                width: 280px;
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+                box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+            }
+
+            .main-content {
+                margin-left: 0;
+                position: relative;
+            }
+
+            .overlay {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background-color: rgba(0, 0, 0, 0.5);
+                z-index: 999;
+            }
+
+            .sidebar.active~.overlay {
+                display: block;
+            }
+        }
+
+        /* Activity Badge Colors (Same as Professor View) */
+        .badge-project {
+            background-color: #6f42c1;
+            color: white;
+        }
+
+        .badge-assignment {
+            background-color: #fd7e14;
+            color: white;
+        }
+
+        .badge-output {
+            background-color: #20c997;
+            color: white;
+        }
+
+        .badge-exam {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .badge-other {
+            background-color: #6c757d;
+            color: white;
+        }
+        
+        /* Score styling */
+        .score-display {
+            font-weight: 600;
+        }
+        .score-graded {
+            color: #198754;
+        }
+        .score-pending {
+            color: #6c757d;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-graduation-cap"></i> SMS</h3>
+                <p>Student Dashboard</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="{{ url_for('student_dashboard') }}"><i class="fas fa-home"></i> Dashboard</a></li>
+                <li><a href="{{ url_for('student_info') }}"><i class="fas fa-user"></i> My Profile</a></li>
+                <li class="active"><a href="{{ url_for('student_subjects') }}"><i class="fas fa-book"></i> My Subjects</a></li>
+                <li><a href="{{ url_for('student_enroll') }}"><i class="fas fa-plus-circle"></i> Enroll in Subjects</a></li>
+            </ul>
+        </div>
+
+        <div class="overlay"></div>
+
+        <div class="main-content">
+            <nav class="navbar navbar-expand-lg">
+                <div class="container-fluid">
+                    <button class="btn btn-outline-primary toggle-sidebar d-lg-none">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="d-flex align-items-center">
+                        <h4 class="mb-0">My Subjects</h4>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div class="dropdown">
+                            <button class="btn btn-link dropdown-toggle text-dark" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle fa-lg"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuButton">
+                                <li><a class="dropdown-item" href="{{ url_for('student_info') }}"><i class="fas fa-user me-2"></i> My Profile</a></li>
+                                <li>
+                                    <hr class="dropdown-divider">
+                                </li>
+                                <li><a class="dropdown-item" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt me-2"></i> Logout</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show m-3" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="dashboard-card animate-on-scroll">
+                        <h4><i class="fas fa-book"></i> My Enrolled Subjects</h4>
+                        <p>View your subjects, check professor details, and access class activities.</p>
+                    </div>
+                </div>
+            </div>
+
+            {% if subjects %}
+            <div class="row">
+                {% for subject in subjects %}
+                <div class="col-md-6 mb-4">
+                    <div class="dashboard-card animate-on-scroll">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5><i class="fas fa-book-open"></i> {{ subject.name }}</h5>
+                            <span class="badge bg-primary">{{ subject.code }}</span>
+                        </div>
+                        <div class="mb-3">
+                            <p>{{ subject.description or 'No description available.' }}</p>
+                        </div>
+                        <hr>
+                        <div class="row mb-2">
+                            <div class="col-md-4 fw-bold">Professor:</div>
+                            <div class="col-md-8">{{ subject.professor_name }}</div>
+                        </div>
+
+                        <div class="mt-3 d-flex gap-2">
+                            <button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#activitiesModal{{ subject.id }}">
+                                <i class="fas fa-tasks"></i> View Activities
+                            </button>
+
+                            <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#subjectModal{{ subject.id }}">
+                                <i class="fas fa-info-circle"></i> Details
+                            </button>
+
+                            <form action="{{ url_for('drop_subject') }}" method="POST" style="display:inline;">
+                                <input type="hidden" name="subject_id" value="{{ subject.id }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Are you sure you want to drop this subject?')">
+                                    <i class="fas fa-times"></i> Drop
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal fade" id="activitiesModal{{ subject.id }}" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header bg-success text-white">
+                                <h5 class="modal-title">
+                                    <i class="fas fa-tasks me-2"></i>Class Activities: {{ subject.code }}
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+
+                            <div class="modal-body">
+                                {% if subject.activities and subject.activities|length > 0 %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Activity</th>
+                                                <th>Type</th>
+                                                <th>Deadline</th>
+                                                <th>Score</th>
+                                                <th><i class="fas fa-check-circle"></i> Status</th>
+                                                <th>Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for activity in subject.activities %}
+                                            <tr data-activity-id="{{ activity.id }}">
+                                                <td>
+                                                    <strong>{{ activity.title }}</strong>
+                                                    {% if activity.description %}
+                                                    <br><small class="text-muted">{{ activity.description[:50] }}...</small>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td>
+                                                    {% if activity.type == 'Project' %}
+                                                    <span class="badge badge-project">Project</span>
+                                                    {% elif activity.type == 'Assignment' %}
+                                                    <span class="badge badge-assignment">Assignment</span>
+                                                    {% elif activity.type == 'Output' %}
+                                                    <span class="badge badge-output">Output</span>
+                                                    {% elif activity.type == 'Exam' %}
+                                                    <span class="badge badge-exam">Exam</span>
+                                                    {% else %}
+                                                    <span class="badge badge-other">{{ activity.type }}</span>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td>
+                                                    {% if activity.deadline %}
+                                                    {{ activity.deadline }}
+                                                    {% else %}
+                                                    <span class="text-muted">No deadline</span>
+                                                    {% endif %}
+                                                </td>
+
+                                                <td class="score-cell" data-activity-id="{{ activity.id }}" data-max-score="{{ activity.max_score }}">
+                                                    <!-- Score will be populated by JavaScript -->
+                                                    <span class="score-display score-pending">-- / {{ activity.max_score }}</span>
+                                                </td>
+
+                                                <td class="activity-status">
+                                                    {% set status = activity.submission_status %}
+                                                    {% set deadline_passed = activity.deadline_passed %} 
+                                                    
+                                                    <span class="status-badge">
+                                                    {% if status == 'Graded' %}
+                                                    <span class="badge bg-info"><i class="fas fa-clipboard-check"></i> Graded</span>
+                                                    {% elif status == 'Submitted' %}
+                                                    <span class="badge bg-success"><i class="fas fa-check"></i> Submitted</span>
+                                                    {% elif status == 'Late' %}
+                                                    <span class="badge bg-warning text-dark"><i class="fas fa-exclamation-triangle"></i> Submitted Late</span>
+                                                    {% elif deadline_passed %}
+                                                    <span class="badge bg-danger"><i class="fas fa-times"></i> Missing</span>
+                                                    {% else %}
+                                                    <span class="badge bg-secondary"><i class="fas fa-clock"></i> Not Submitted</span>
+                                                    {% endif %}
+                                                    </span>
+                                                </td>
+
+                                                <td>
+                                                    <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#submitActivityModal{{ activity.id }}">
+                                                        <i class="fas fa-upload"></i> Open
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                {% else %}
+                                <div class="text-center py-5 text-muted">
+                                    <i class="fas fa-clipboard-check fa-3x mb-3"></i>
+                                    <p>No activities have been posted for this subject yet.</p>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% for activity in subject.activities %}
+                <div class="modal fade" id="submitActivityModal{{ activity.id }}" tabindex="-1" aria-labelledby="submitActivityModalLabel{{ activity.id }}" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header bg-primary text-white">
+                                <h5 class="modal-title" id="submitActivityModalLabel{{ activity.id }}">
+                                    <i class="fas fa-file-upload me-2"></i>Submit: {{ activity.title }}
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+
+                            <form class="activity-submission-form" data-activity-id="{{ activity.id }}">
+                                <input type="hidden" name="activity_id" value="{{ activity.id }}">
+                                <div class="modal-body">
+                                    <div class="alert alert-info">
+                                        <p class="mb-1"><i class="fas fa-calendar-alt me-2"></i> <strong>Deadline:</strong> {{ activity.deadline or 'No deadline specified' }}</p>
+                                        <p class="mb-0"><i class="fas fa-star me-2"></i> <strong>Max Score:</strong> {{ activity.max_score }} points</p>
+                                    </div>
+
+                                    <h6><i class="fas fa-clipboard-list me-2"></i> <strong>Description:</strong></h6>
+                                    <p class="border p-3 rounded bg-light text-muted small">{{ activity.description or 'No detailed description available.' }}</p>
+
+                                    <hr>
+
+                                    <h5 class="mt-4 mb-3"><i class="fas fa-paper-plane me-2"></i> Your Submission</h5>
+
+                                    <div class="mb-3">
+                                        <label for="text_answer_{{ activity.id }}" class="form-label fw-bold">Text Answer (Optional)</label>
+                                        {% set existing_text = activity.existing_submission_text if activity.existing_submission_text is defined else '' %}
+                                        <textarea class="form-control" id="text_answer_{{ activity.id }}" name="text_answer" rows="5" placeholder="Enter your text-based answer here...">{{ existing_text }}</textarea>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label for="file_upload_{{ activity.id }}" class="form-label fw-bold">File Upload (e.g., PDF, DOCX, ZIP)</label>
+                                        <input class="form-control" type="file" id="file_upload_{{ activity.id }}" name="file_upload">
+                                        {% if activity.existing_submission_file %}
+                                        <small class="text-success file-status"><i class="fas fa-file-alt"></i> Existing file: <strong>{{ activity.existing_submission_file }}</strong> (Uploading a new file will replace it)</small>
+                                        {% else %}
+                                        <small class="text-muted file-status">No file currently submitted.</small>
+                                        {% endif %}
+                                    </div>
+                                    <p class="text-muted small">You can submit a text answer, a file, or both. <strong>Note:</strong> If you are resubmitting, any new upload will overwrite your previous file.</p>
+
+                                </div>
+                                <div class="modal-footer">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-primary"><i class="fas fa-cloud-upload-alt me-2"></i> Submit Activity</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+
+                <div class="modal fade" id="subjectModal{{ subject.id }}" tabindex="-1" aria-labelledby="subjectModalLabel{{ subject.id }}" aria-hidden="true">
+                    <div class="modal-dialog modal-lg">
+                        <div class="modal-content">
+                            <div class="modal-header" style="background: var(--gradient); color: white;">
+                                <h5 class="modal-title" id="subjectModalLabel{{ subject.id }}">{{ subject.name }} ({{ subject.code }})</h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <h5>Subject Information</h5>
+                                        <hr>
+                                        <div class="row mb-2">
+                                            <div class="col-md-4 fw-bold">Subject Name:</div>
+                                            <div class="col-md-8">{{ subject.name }}</div>
+                                        </div>
+                                        <div class="row mb-2">
+                                            <div class="col-md-4 fw-bold">Subject Code:</div>
+                                            <div class="col-md-8">{{ subject.code }}</div>
+                                        </div>
+                                        <div class="row mb-2">
+                                            <div class="col-md-4 fw-bold">Units:</div>
+                                            <div class="col-md-8">{{ subject.credits }}</div>
+                                        </div>
+                                        <div class="row mb-4">
+                                            <div class="col-md-4 fw-bold">Description:</div>
+                                            <div class="col-md-8">{{ subject.description or 'No description available.' }}</div>
+                                        </div>
+
+                                        <h5>Professor Information</h5>
+                                        <hr>
+                                        <div class="row mb-2">
+                                            <div class="col-md-4 fw-bold">Name:</div>
+                                            <div class="col-md-8">{{ subject.professor_name }}</div>
+                                        </div>
+                                        <div class="row mb-2">
+                                            <div class="col-md-4 fw-bold">Email:</div>
+                                            <div class="col-md-8">{{ subject.professor_email }}</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 text-center">
+                                        <div class="p-3 mb-3" style="background: var(--gradient); color: white; border-radius: 10px;">
+                                            <i class="fas fa-book-open fa-4x mb-3"></i>
+                                            <h5>{{ subject.name }}</h5>
+                                            <p>{{ subject.code }}</p>
+                                        </div>
+                                        <div class="p-3" style="background: #f8f9fa; border-radius: 10px;">
+                                            <i class="fas fa-user-tie fa-3x mb-2"></i>
+                                            <h6>{{ subject.professor_name }}</h6>
+                                            <p class="small text-muted">{{ subject.professor_email }}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="alert alert-info text-center p-5">
+                        <i class="fas fa-info-circle fa-2x mb-3"></i><br>
+                        <h5>You are not enrolled in any subjects yet.</h5>
+                        <p>Go to the <a href="{{ url_for('student_enroll') }}">Enrollment Page</a> to add subjects.</p>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script>
+        // Toggle sidebar logic
+        document.querySelector('.toggle-sidebar').addEventListener('click', function(e) {
+            e.stopPropagation();
+            document.querySelector('.sidebar').classList.toggle('active');
+        });
+        document.addEventListener('click', function(e) {
+            const sidebar = document.querySelector('.sidebar');
+            const toggleBtn = document.querySelector('.toggle-sidebar');
+            if (sidebar.classList.contains('active') && !sidebar.contains(e.target) && e.target !== toggleBtn) {
+                sidebar.classList.remove('active');
+            }
+        });
+        document.querySelector('.overlay').addEventListener('click', function() {
+            document.querySelector('.sidebar').classList.remove('active');
+        });
+
+        // --- JAVASCRIPT FOR ACTIVITY SUBMISSION, STATUS UPDATE, AND SCORE DISPLAY ---
+
+        // Keys for Local Storage
+        const SUBMISSION_KEY = 'activitySubmissions';
+        const SCORES_KEY = 'activityScores';
+
+        /**
+         * Loads scores from Local Storage and updates the score column
+         */
+        function loadScores() {
+            const scores = JSON.parse(localStorage.getItem(SCORES_KEY) || '{}');
+            const scoreCells = document.querySelectorAll('.score-cell');
+
+            scoreCells.forEach(cell => {
+                const activityId = cell.dataset.activityId;
+                const maxScore = cell.dataset.maxScore;
+                const scoreDisplay = cell.querySelector('.score-display');
+
+                // Check if this activity has scores in localStorage
+                if (scores[activityId]) {
+                    // Get the first student's score (assuming one student per activity for demo)
+                    const studentId = Object.keys(scores[activityId])[0];
+                    if (studentId && scores[activityId][studentId]) {
+                        const score = scores[activityId][studentId].score;
+                        if (score && score !== '') {
+                            scoreDisplay.textContent = `${score} / ${maxScore}`;
+                            scoreDisplay.classList.remove('score-pending');
+                            scoreDisplay.classList.add('score-graded');
+                            
+                            // Also update the status to "Graded"
+                            const statusCell = document.querySelector(`tr[data-activity-id="${activityId}"] .status-badge`);
+                            if (statusCell) {
+                                statusCell.innerHTML = '<span class="badge bg-info"><i class="fas fa-clipboard-check"></i> Graded</span>';
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * Loads submission status from Local Storage and updates the table.
+         */
+        function loadSubmissionStatus() {
+            const submissions = JSON.parse(localStorage.getItem(SUBMISSION_KEY) || '{}');
+            const activityRows = document.querySelectorAll('tr[data-activity-id]');
+
+            activityRows.forEach(row => {
+                const activityId = row.dataset.activityId;
+                const statusCell = row.querySelector('.activity-status .status-badge');
+
+                if (submissions[activityId]) {
+                    // Only update status if not already graded
+                    const currentStatus = statusCell.innerHTML;
+                    if (!currentStatus.includes('Graded')) {
+                        statusCell.innerHTML = '<span class="badge bg-success"><i class="fas fa-check"></i> Submitted</span>';
+                    }
+
+                    // Update the Open modal to show existing data on load
+                    const modal = document.getElementById(`submitActivityModal${activityId}`);
+                    if (modal) {
+                        const submissionData = submissions[activityId];
+                        
+                        // Update text area
+                        const textArea = modal.querySelector(`#text_answer_${activityId}`);
+                        if (textArea) {
+                            textArea.value = submissionData.text || '';
+                        }
+                        
+                        // Update file status text
+                        const fileStatusElement = modal.querySelector('.file-status');
+                        if (fileStatusElement) {
+                            if (submissionData.fileName) {
+                                fileStatusElement.innerHTML = `<i class="fas fa-file-alt"></i> Existing file: <strong>${submissionData.fileName}</strong> (Uploading a new file will replace it)`;
+                                fileStatusElement.classList.remove('text-muted');
+                                fileStatusElement.classList.add('text-success');
+                            } else if (submissionData.text) {
+                                fileStatusElement.innerHTML = `No file currently submitted.`;
+                                fileStatusElement.classList.add('text-muted');
+                                fileStatusElement.classList.remove('text-success');
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        /**
+         * Handles the form submission for an activity.
+         * @param {Event} e - The form submit event.
+         */
+        function handleActivitySubmission(e) {
+            e.preventDefault();
+
+            const form = e.target;
+            const activityId = form.dataset.activityId;
+            const textAnswer = form.elements['text_answer'].value.trim();
+            const fileInput = form.elements['file_upload'];
+            
+            // Check if at least one field has input
+            if (textAnswer === '' && fileInput.files.length === 0) {
+                alert('Please provide a text answer or upload a file before submitting.');
+                return;
+            }
+
+            // Get current submissions from Local Storage
+            const submissions = JSON.parse(localStorage.getItem(SUBMISSION_KEY) || '{}');
+
+            // Save submission data to Local Storage
+            submissions[activityId] = {
+                text: textAnswer,
+                fileName: fileInput.files.length > 0 ? fileInput.files[0].name : (submissions[activityId] ? submissions[activityId].fileName : null),
+                timestamp: new Date().toISOString()
+            };
+            localStorage.setItem(SUBMISSION_KEY, JSON.stringify(submissions));
+
+            // 1. Update the status in the 'View Activities' modal table
+            const row = document.querySelector(`tr[data-activity-id="${activityId}"]`);
+            if (row) {
+                const statusCell = row.querySelector('.activity-status .status-badge');
+                if (statusCell) {
+                    // Only update if not already graded
+                    const currentStatus = statusCell.innerHTML;
+                    if (!currentStatus.includes('Graded')) {
+                        statusCell.innerHTML = '<span class="badge bg-success"><i class="fas fa-check"></i> Submitted</span>';
+                    }
+                }
+            }
+
+            // 2. Update the 'Open' modal submission status text
+            const modal = document.getElementById(`submitActivityModal${activityId}`);
+            if (modal) {
+                const fileStatusElement = modal.querySelector('.file-status');
+                if (fileStatusElement) {
+                    if (fileInput.files.length > 0) {
+                        fileStatusElement.innerHTML = `<i class="fas fa-file-alt"></i> Existing file: <strong>${fileInput.files[0].name}</strong> (Uploading a new file will replace it)`;
+                        fileStatusElement.classList.remove('text-muted');
+                        fileStatusElement.classList.add('text-success');
+                    }
+                    // Clear file input for next submission
+                    fileInput.value = ''; 
+                }
+                
+                // Show a success message
+
+                // Close the modal (requires Bootstrap to be loaded)
+                const modalInstance = bootstrap.Modal.getInstance(modal);
+                if (modalInstance) {
+                    modalInstance.hide();
+                }
+            }
+        }
+
+        // Add event listeners to all submission forms when the DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load status and scores on page load
+            loadSubmissionStatus();
+            loadScores();
+            
+            const submissionForms = document.querySelectorAll('.activity-submission-form');
+            submissionForms.forEach(form => {
+                form.addEventListener('submit', handleActivitySubmission);
+            });
+        });
+
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Student Management System</title>
+    <link href="{{ url_for('static', filename='bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        /* Add this to your CSS */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+        
+        @media (max-width: 767.98px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+                position: fixed;
+                z-index: 1000;
+                height: 100vh;
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .sidebar-overlay.active {
+                display: block;
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Overlay -->
+        <div class="sidebar-overlay"></div>
+        
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h3><i class="fas fa-graduation-cap"></i> SMS</h3>
+                <p>Admin Dashboard</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li class="active"><a href="{{ url_for('admin_dashboard') }}"><i class="fas fa-home"></i> Dashboard</a></li>
+                <li><a href="{{ url_for('manage_students') }}"><i class="fas fa-user-graduate"></i> Manage Students</a></li>
+                <li><a href="{{ url_for('manage_professors') }}"><i class="fas fa-chalkboard-teacher"></i> Manage Professors</a></li>
+                <li><a href="{{ url_for('manage_subjects') }}"><i class="fas fa-book"></i> Manage Subjects</a></li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <nav class="navbar navbar-expand-lg">
+                <div class="container-fluid">
+                    <button class="btn btn-outline-primary toggle-sidebar d-md-none me-3" type="button">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="d-flex align-items-center">
+                        <h4 class="mb-0">Admin Dashboard</h4>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div class="dropdown">
+                            <button class="btn btn-link dropdown-toggle text-dark" type="button" id="dropdownMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-user-circle fa-lg"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuButton">
+                                <li><a class="dropdown-item" href="#"><i class="fas fa-user me-2"></i> My Profile</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt me-2"></i> Logout</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Rest of your content remains the same -->
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="dashboard-card animate-on-scroll">
+                        <h4><i class="fas fa-tachometer-alt"></i> Dashboard Overview</h4>
+                        <p>Welcome to the admin dashboard. Here you can manage students, professors, subjects, and monitor the overall system.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4">
+                    <div class="stat-card animate-on-scroll">
+                        <div>
+                            <div class="stat-value">{{ student_count }}</div>
+                            <div class="stat-label">Students</div>
+                        </div>
+                        <i class="fas fa-user-graduate"></i>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card animate-on-scroll" style="background: linear-gradient(135deg, #4cc9f0, #4895ef);">
+                        <div>
+                            <div class="stat-value">{{ professor_count }}</div>
+                            <div class="stat-label">Professors</div>
+                        </div>
+                        <i class="fas fa-chalkboard-teacher"></i>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="stat-card animate-on-scroll" style="background: linear-gradient(135deg, #3f37c9, #4361ee);">
+                        <div>
+                            <div class="stat-value">{{ subject_count }}</div>
+                            <div class="stat-label">Subjects</div>
+                        </div>
+                        <i class="fas fa-book"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="dashboard-card animate-on-scroll">
+                        <h4><i class="fas fa-tasks"></i> Quick Actions</h4>
+                        <div class="list-group mt-3">
+                            <a href="{{ url_for('manage_students') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-user-graduate me-2"></i> Manage Students
+                                </div>
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                            <a href="{{ url_for('manage_professors') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-chalkboard-teacher me-2"></i> Manage Professors
+                                </div>
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                            <a href="{{ url_for('manage_subjects') }}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-book me-2"></i> Manage Subjects
+                                </div>
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                            <a href="#" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-cog me-2"></i> System Settings
+                                </div>
+                                <i class="fas fa-chevron-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="dashboard-card animate-on-scroll">
+                        <h4><i class="fas fa-chart-line"></i> System Overview</h4>
+                        <div class="chart-container mt-3" data-chart-type="bar" data-chart-data='{"labels":["Students","Professors","Subjects"],"datasets":[{"label":"Count","data":[{{ student_count }},{{ professor_count }},{{ subject_count }}],"backgroundColor":["rgba(67, 97, 238, 0.7)","rgba(72, 149, 239, 0.7)","rgba(76, 201, 240, 0.7)"]}]}'>
+                            <canvas height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        // Add this JavaScript to handle the sidebar toggle
+        document.addEventListener('DOMContentLoaded', function() {
+            const toggleButton = document.querySelector('.toggle-sidebar');
+            const sidebar = document.querySelector('.sidebar');
+            const overlay = document.querySelector('.sidebar-overlay');
+            
+            // Toggle sidebar when hamburger button is clicked
+            toggleButton.addEventListener('click', function() {
+                sidebar.classList.toggle('active');
+                overlay.classList.toggle('active');
+            });
+            
+            // Close sidebar when overlay is clicked
+            overlay.addEventListener('click', function() {
+                sidebar.classList.remove('active');
+                overlay.classList.remove('active');
+            });
+            
+            // Close sidebar when a menu item is clicked (for mobile)
+            if (window.innerWidth < 768) {
+                const menuItems = document.querySelectorAll('.sidebar-menu a');
+                menuItems.forEach(item => {
+                    item.addEventListener('click', function() {
+                        sidebar.classList.remove('active');
+                        overlay.classList.remove('active');
+                    });
+                });
+            }
+            
+            // Handle window resize
+            window.addEventListener('resize', function() {
+                if (window.innerWidth >= 768) {
+                    sidebar.classList.remove('active');
+                    overlay.classList.remove('active');
+                }
+            });
+        });
+    </script>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
